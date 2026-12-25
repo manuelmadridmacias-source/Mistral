@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de temas · Pixel Studio</title>
+<style>
+:root{color-scheme:dark;--editor-bg:#111217;--editor-panel:#1c1e26;--editor-panel2:#282b36;--editor-line:#3a3d4a;--editor-text:#ececf2;--editor-muted:#a7aaba;--editor-accent:#e0a43a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--editor-bg);color:var(--editor-text);font:14px system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.editor-header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--editor-panel);border-bottom:1px solid var(--editor-line);flex-wrap:wrap}
+.editor-header h1{margin:0;font-size:20px}
+.editor-header p{margin:4px 0 0;color:var(--editor-muted);font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button,.pv-top button,.pv-timeline-bar button{border:1px solid var(--editor-line);border-radius:5px;background:var(--editor-panel2);color:var(--editor-text);padding:7px 11px}
+.actions button:hover{border-color:var(--editor-accent)}
+.actions .primary{background:var(--editor-accent);border-color:var(--editor-accent);color:#17130a;font-weight:700}
+.editor-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;max-width:1500px;margin:0 auto;padding:16px}
+.controls,.workspace{min-width:0}
+.control-section{background:var(--editor-panel);border:1px solid var(--editor-line);border-radius:8px;padding:12px;margin-bottom:12px}
+.control-section h2,.section-heading h2{margin:0;font-size:14px}
+.control-section h2{margin-bottom:12px}
+.color-control{display:grid;grid-template-columns:1fr 42px 72px;gap:8px;align-items:center;margin:8px 0}
+.color-control span{color:var(--editor-muted)}
+.color-control input{width:42px;height:28px;padding:2px;background:var(--editor-panel2);border:1px solid var(--editor-line);border-radius:4px}
+.color-control code{font-size:11px;color:var(--editor-text);text-align:right}
+.size-control{display:grid;grid-template-columns:1fr 140px 48px;gap:8px;align-items:center;margin:12px 0}
+.size-control span{color:var(--editor-muted)}
+.size-control input{width:140px;accent-color:var(--editor-accent)}
+.size-control output{font-size:12px;text-align:right}
+.help{margin:0;color:var(--editor-muted);font-size:12px;line-height:1.5}
+.section-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;color:var(--editor-muted);font-size:12px}
+.section-heading h2{color:var(--editor-text)}
+.preview-scroll{overflow:auto;border:1px solid var(--editor-line);border-radius:8px;background:#0d0e12;padding:10px}
+.pixel-preview{--bg:#22232b;--p:#2c2d37;--p2:#383a47;--ac:#e0a43a;--tx:#e6e6ee;--canvas:#1b1b22;--separator:#15161b;--border:#4a4c5c;--lw:56px;--hl:5px;--rw:260px;--hr:5px;--tw:170px;--htw:5px;display:grid;grid-template-columns:var(--lw) var(--hl) var(--tw) var(--htw) 1fr var(--hr) var(--rw);grid-template-rows:auto 1fr;grid-template-areas:"top top top top top top top" "left rsl bot rst center rsr right";min-width:760px;height:430px;overflow:hidden;background:var(--bg);color:var(--tx);font:11px system-ui,sans-serif;border-radius:5px}
+.pv-top{grid-area:top;display:flex;gap:4px;align-items:center;padding:5px;background:var(--p);flex-wrap:wrap}
+.pv-top button,.pv-timeline-bar button{padding:3px 6px;border-color:var(--border);background:var(--p2);color:var(--tx);font-size:10px}
+.pv-top .pv-accent,.pv-timeline-bar .pv-accent{background:var(--ac);color:#17130a;border-color:var(--ac)}
+.pv-sep{width:1px;height:16px;background:var(--border)}
+.pv-left{grid-area:left;background:var(--p);display:flex;flex-direction:column;gap:3px;padding:4px;overflow:hidden}
+.pv-left button{width:100%;height:25px;padding:0;border:1px solid var(--border);border-radius:4px;background:var(--p2);color:var(--tx);font-weight:700}
+.pv-left button:first-child{background:var(--ac);color:#17130a;border-color:var(--ac)}
+.pv-resize{background:var(--separator)}
+.pv-rsl{grid-area:rsl}.pv-rst{grid-area:rst}.pv-rsr{grid-area:rsr}
+.pv-bottom{grid-area:bot;background:var(--p);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.pv-timeline-bar{display:flex;gap:3px;padding:4px;border-bottom:1px solid var(--separator);flex-wrap:wrap}
+.pv-frames{display:flex;flex-direction:column;gap:5px;padding:5px;overflow:hidden;flex:1}
+.pv-frame{position:relative;height:62px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--bg);border:1px solid var(--border);border-radius:4px}
+.pv-frame.selected{border:2px solid var(--ac)}
+.pv-frame small{position:absolute;left:4px;top:3px;padding:0 3px;background:#0008;color:#fff;border-radius:2px;font-size:9px}
+.pv-thumb{width:42px;height:42px;background:repeating-conic-gradient(#bbb 0 25%,#e6e6e6 0 50%) 0 0/10px 10px;position:relative}
+.pv-thumb::after{content:"";position:absolute;inset:11px;background:var(--ac);clip-path:polygon(50% 0,100% 35%,82% 100%,18% 100%,0 35%)}
+.pv-center{grid-area:center;position:relative;min-width:0;min-height:0;background:var(--canvas);overflow:hidden}
+.pv-canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:160px;height:160px;max-width:70%;max-height:70%;background:repeating-conic-gradient(#bbb 0 25%,#e6e6e6 0 50%) 0 0/16px 16px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+.pv-canvas span{padding:4px 7px;background:#0008;color:#fff;border-radius:3px;font-size:10px}
+.pv-status{position:absolute;left:6px;bottom:4px;padding:1px 5px;background:#0008;color:var(--tx);font-size:9px;opacity:.85}
+.pv-right{grid-area:right;background:var(--p);overflow:hidden;min-width:0}
+.pv-right details{border-bottom:1px solid var(--separator)}
+.pv-right summary{padding:5px 7px;background:var(--p2);font-weight:700;cursor:pointer}
+.pv-body{padding:6px;display:flex;flex-direction:column;gap:5px}
+.pv-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.pv-row button{padding:2px 5px;border:1px solid var(--border);border-radius:3px;background:var(--p2);color:var(--tx)}
+.pv-swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.pv-swatches i{aspect-ratio:1;border:1px solid #000}
+.pv-layer{display:flex;gap:3px;align-items:center;padding:3px;background:var(--bg);border:1px solid var(--ac);border-radius:3px}
+.pv-layer span{flex:1}
+#cssOutput{display:block;width:100%;height:280px;resize:vertical;margin-top:8px;padding:10px;border:1px solid var(--editor-line);border-radius:6px;background:#0d0e12;color:#d9dbe6;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto}
+@media(max-width:900px){.editor-layout{grid-template-columns:1fr}.size-control{grid-template-columns:1fr 120px 48px}.size-control input{width:120px}}
+</style>
+</head>
+<body>
+<header class="editor-header">
+ <div><h1>Editor de temas</h1><p>Pixel Studio · una página HTML autocontenida</p></div>
+ <div class="actions"><button id="reset" type="button">Restablecer</button><button id="copy" type="button">Copiar CSS</button><button id="download" class="primary" type="button">Descargar CSS</button></div>
+</header>
+<main class="editor-layout">
+ <section class="controls" aria-label="Controles del tema">
+  <div class="control-section"><h2>Colores</h2><div id="colorControls"></div></div>
+  <div class="control-section"><h2>Medidas</h2><div id="sizeControls"></div></div>
+  <p class="help">Descarga el CSS y úsalo como <strong>css/style.css</strong> en Pixel Studio. La vista previa reproduce una versión reducida de la interfaz y se actualiza con cada cambio.</p>
+ </section>
+ <section class="workspace">
+  <div class="section-heading"><h2>Vista previa</h2><span>Interfaz reducida</span></div>
+  <div class="preview-scroll">
+   <div class="pixel-preview" id="preview">
+    <header class="pv-top"><button>Proyecto…</button><button>Abrir</button><button>Guardar</button><button>PNG</button><button class="pv-accent">GIF</button><span class="pv-sep"></span><button>↶</button><button>↷</button><span class="pv-sep"></span><button>−</button><button>+</button><button>100%</button></header>
+    <aside class="pv-left"><button>▢</button><button>➰</button><button>✦</button><button>⤢</button><button>✎</button><button>PP</button><button>⌫</button><button>▧</button><button>⌖</button><button>╱</button><button>▭</button><button>◯</button></aside>
+    <div class="pv-resize pv-rsl"></div>
+    <section class="pv-bottom"><div class="pv-timeline-bar"><button>＋</button><button>📥</button><button>⧉</button><button>▲</button><button>▼</button><button class="pv-accent">🗑</button></div><div class="pv-frames"><div class="pv-frame selected"><small>1</small><div class="pv-thumb"></div></div><div class="pv-frame"><small>2</small><div class="pv-thumb"></div></div><div class="pv-frame"><small>3</small><div class="pv-thumb"></div></div></div></section>
+    <div class="pv-resize pv-rst"></div>
+    <main class="pv-center"><div class="pv-canvas"><span>32 × 32</span></div><div class="pv-status">x 12&nbsp; y 8&nbsp; · zoom 8×</div></main>
+    <div class="pv-resize pv-rsr"></div>
+    <aside class="pv-right"><details open><summary>Herramienta</summary><div class="pv-body"><div class="pv-row"><button>Tamaño</button><button>Relleno</button><button>⇋</button><button>⇅</button><button>⟳</button></div></div></details><details open><summary>Colores</summary><div class="pv-body"><div class="pv-row"><button>■</button><button>■</button><button>⇄</button></div><div class="pv-swatches"><i style="background:#000"></i><i style="background:#fff"></i><i style="background:#7f7f7f"></i><i style="background:#880015"></i><i style="background:#ed1c24"></i><i style="background:#ff7f27"></i><i style="background:#22b14c"></i><i style="background:#00a2e8"></i></div></div></details><details open><summary>Capas</summary><div class="pv-body"><div class="pv-row"><button>＋</button><button>Eliminar</button><button>▲</button><button>▼</button></div><div class="pv-layer"><span>Capa 1</span><button>👁</button><button>🔓</button></div></div></details><details open><summary>Vista previa</summary><div class="pv-body"><div class="pv-row"><button>▶</button><button>■</button><button>Bucle</button></div></div></details></aside>
+   </div>
+  </div>
+  <div class="section-heading" style="margin-top:14px"><h2>CSS generado</h2><span id="cssSize"></span></div>
+  <textarea id="cssOutput" readonly spellcheck="false" aria-label="CSS generado"></textarea>
+ </section>
+</main>
+<script>
+(() => {
+'use strict';
+const colorFields = [
+ {id:'bg',label:'Fondo',value:'#22232b'},
+ {id:'p',label:'Paneles',value:'#2c2d37'},
+ {id:'p2',label:'Botones y secciones',value:'#383a47'},
+ {id:'ac',label:'Acento',value:'#e0a43a'},
+ {id:'tx',label:'Texto',value:'#e6e6ee'},
+ {id:'canvas',label:'Lienzo',value:'#1b1b22'},
+ {id:'separatorColor',label:'Separadores',value:'#15161b'},
+ {id:'border',label:'Bordes',value:'#4a4c5c'}
+];
+const sizeFields = [
+ {id:'lw',label:'Panel de herramientas',min:48,max:200,value:56},
+ {id:'rw',label:'Panel derecho',min:200,max:520,value:260},
+ {id:'timeline',label:'Panel de fotogramas',min:130,max:380,value:170},
+ {id:'separator',label:'Separadores',min:3,max:10,value:5}
+];
+const state = {};
+colorFields.forEach(field => state[field.id] = field.value);
+sizeFields.forEach(field => state[field.id] = field.value);
+const defaultState = {...state};
+const baseCss = `:root{--bg:#22232b;--p:#2c2d37;--p2:#383a47;--ac:#e0a43a;--tx:#e6e6ee;--lw:56px;--hl:5px;--rw:260px;--hr:5px;--th:170px;--hb:5px;--tw:160px;--htw:5px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px system-ui,sans-serif;overflow:hidden}
+#app{display:grid;height:100vh;grid-template-columns:var(--lw) var(--hl) var(--tw) var(--htw) 1fr var(--hr) var(--rw);grid-template-rows:auto 1fr;
+ grid-template-areas:"top top top top top top top" "left rsl bot rst center rsr right"}
+#rsT{grid-area:rst}
+#top{grid-area:top;display:flex;gap:6px;align-items:center;padding:5px 8px;background:var(--p);flex-wrap:wrap}
+#left{grid-area:left;background:var(--p);display:flex;flex-direction:column;gap:4px;padding:6px;overflow:auto}
+#rsL{grid-area:rsl}#rsR{grid-area:rsr}
+#center{grid-area:center;position:relative;min-width:0;min-height:0;background:#1b1b22}
+#right{grid-area:right;background:var(--p);overflow:auto;min-width:0}#bottom{grid-area:bot;background:var(--p);display:flex;flex-direction:column;min-height:0;min-width:0}
+.rs{background:#15161b;cursor:col-resize}.rs.h{cursor:row-resize}.rs:hover{background:var(--ac)}
+.hideL #left,.hideL #rsL,.hideR #right,.hideR #rsR,.hideT #bottom,.hideT #rsT{display:none}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#status{position:absolute;left:6px;bottom:4px;font-size:11px;opacity:.8;pointer-events:none;background:#0008;padding:1px 6px;border-radius:3px}
+button,select,input[type=number],input:not([type]){background:var(--p2);color:var(--tx);border:1px solid #4a4c5c;border-radius:4px;padding:3px 7px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.on,.tool.on{background:var(--ac);color:#111;border-color:var(--ac)}
+.tool{width:38px;height:34px;padding:0;font-weight:700}.sep{width:1px;height:20px;background:#555}
+input[type=number]{width:60px}input[type=color]{width:38px;height:28px;padding:1px;background:none}label{display:inline-flex;align-items:center;gap:4px}
+details{border-bottom:1px solid #15161b}summary{padding:6px 8px;cursor:pointer;background:var(--p2);font-weight:600}.body{padding:8px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.sw input{display:none}.trk{width:34px;height:18px;border-radius:9px;background:#555;position:relative;flex:none;transition:.15s}
+.trk:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+.trk{background:var(--ac)}.sw input:checked+.trk:after{left:18px}
+#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.sw1{aspect-ratio:1;border:1px solid #000;cursor:pointer}.sw1.on{outline:2px solid var(--ac);outline-offset:1px}
+#layers{display:flex;flex-direction:column;gap:3px;max-height:180px;overflow:auto}
+.layer{display:flex;gap:3px;align-items:center;padding:2px;border:1px solid transparent;border-radius:4px;background:var(--bg)}.layer.sel{border-color:var(--ac)}
+.layer input:not([type]){flex:1;min-width:0}.layer button{padding:1px 5px}
+#pv{width:100%;max-height:150px;object-fit:contain;image-rendering:pixelated;background:#000;border-radius:4px}
+.tbar{flex:none;display:flex;gap:6px;padding:5px 8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #15161b}
+#frames{display:flex;flex-direction:column;gap:6px;padding:6px;overflow-y:auto;overflow-x:hidden;flex:1;min-height:0}
+.frame{width:100%;display:flex;gap:6px;align-items:center;padding:4px;background:var(--bg);border:2px solid transparent;border-radius:5px;cursor:pointer;flex:none}
+.frame.sel{border-color:var(--ac)}.frame canvas{image-rendering:pixelated;background:#fff;max-height:56px}.frame small{opacity:.8}
+.frame input{width:62px}dialog{background:var(--p);color:var(--tx);border:1px solid #555;border-radius:8px}dialog form{display:flex;flex-direction:column;gap:8px}dialog label{justify-content:space-between}
+.hint{max-width:300px;font-size:11px;opacity:.7;margin:0}[hidden]{display:none!important}
+.ib{width:28px;height:28px;padding:0;line-height:1;text-align:center}.tbar{gap:4px}
+#palette{max-height:190px;overflow:auto}
+#cA{width:64px}output{font-size:11px;min-width:30px}
+#pv,.frame canvas{background:repeating-conic-gradient(#bbb 0 25%,#e6e6e6 0 50%) 0 0/12px 12px!important}
+.frame{user-select:none;cursor:grab}.frame.drag{opacity:.45;cursor:grabbing}.frame.dropbefore{box-shadow:0 -4px 0 -1px var(--ac)}.frame.dropafter{box-shadow:0 4px 0 -1px var(--ac)}
+#frames{padding:8px;gap:8px}
+#frames .frame{flex-direction:column;align-items:stretch;position:relative;padding:5px}
+#frames .frame canvas{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;border-radius:3px}
+#frames .frame small{position:absolute;left:10px;top:9px;background:#000a;color:#fff;padding:0 5px;border-radius:3px;font-size:11px;opacity:1}
+`;
+const $ = id => document.getElementById(id);
+const preview = $('preview');
+const output = $('cssOutput');
+function rootCss() {
+ return `:root{--bg:${state.bg};--p:${state.p};--p2:${state.p2};--ac:${state.ac};--tx:${state.tx};--lw:${state.lw}px;--hl:${state.separator}px;--rw:${state.rw}px;--hr:${state.separator}px;--th:170px;--hb:${state.separator}px;--tw:${state.timeline}px;--htw:${state.separator}px;--canvas:${state.canvas};--separator:${state.separatorColor};--border:${state.border}}`;
+}
+function buildCss() {
+ let css = baseCss.replace(/:root\{[^}]*\}/, rootCss());
+ css = css.replaceAll('#1b1b22', 'var(--canvas)');
+ css = css.replaceAll('#15161b', 'var(--separator)');
+ css = css.replaceAll('#4a4c5c', 'var(--border)');
+ css = css.replaceAll('#555', 'var(--border)');
+ return css.replaceAll('}', '}\n');
+}
+function applyPreview() {
+ const variables = {
+  '--bg':state.bg,'--p':state.p,'--p2':state.p2,'--ac':state.ac,'--tx':state.tx,
+  '--canvas':state.canvas,'--separator':state.separatorColor,'--border':state.border,
+  '--lw':`${state.lw}px`,'--rw':`${state.rw}px`,'--tw':`${state.timeline}px`,
+  '--hl':`${state.separator}px`,'--hr':`${state.separator}px`,'--htw':`${state.separator}px`
+ };
+ Object.entries(variables).forEach(([name,value]) => preview.style.setProperty(name,value));
+}
+function renderColorControls() {
+ const box = $('colorControls');
+ box.innerHTML = '';
+ colorFields.forEach(field => {
+  const label = document.createElement('label');
+  label.className = 'color-control';
+  const text = document.createElement('span');
+  text.textContent = field.label;
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.value = state[field.id];
+  input.setAttribute('aria-label',field.label);
+  const code = document.createElement('code');
+  code.textContent = state[field.id].toUpperCase();
+  input.addEventListener('input',() => {
+   state[field.id] = input.value;
+   code.textContent = input.value.toUpperCase();
+   update();
+  });
+  label.append(text,input,code);
+  box.append(label);
+ });
+}
+function renderSizeControls() {
+ const box = $('sizeControls');
+ box.innerHTML = '';
+ sizeFields.forEach(field => {
+  const label = document.createElement('label');
+  label.className = 'size-control';
+  const text = document.createElement('span');
+  text.textContent = field.label;
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = field.min;
+  input.max = field.max;
+  input.value = state[field.id];
+  input.setAttribute('aria-label',field.label);
+  const value = document.createElement('output');
+  value.textContent = `${state[field.id]} px`;
+  input.addEventListener('input',() => {
+   state[field.id] = Number(input.value);
+   value.textContent = `${input.value} px`;
+   update();
+  });
+  label.append(text,input,value);
+  box.append(label);
+ });
+}
+function update() {
+ applyPreview();
+ const css = buildCss();
+ output.value = css;
+ $('cssSize').textContent = `${css.length} caracteres`;
+}
+$('reset').addEventListener('click',() => {
+ Object.keys(state).forEach(key => state[key] = defaultState[key]);
+ renderColorControls();
+ renderSizeControls();
+ update();
+});
+$('copy').addEventListener('click',async () => {
+ try {
+  await navigator.clipboard.writeText(output.value);
+ } catch (error) {
+  output.select();
+  document.execCommand('copy');
+ }
+ $('copy').textContent = 'Copiado';
+ setTimeout(() => $('copy').textContent = 'Copiar CSS',1500);
+});
+$('download').addEventListener('click',() => {
+ const blob = new Blob([buildCss()],{type:'text/css'});
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = 'pixel-studio-theme.css';
+ link.click();
+ setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+renderColorControls();
+renderSizeControls();
+update();
+})();
+</script>
+</body>
+</html>
